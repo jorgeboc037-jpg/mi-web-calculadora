@@ -1,0 +1,1054 @@
+<!doctype html>
+<html lang="es" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calculadora de Importación GT</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="/_sdk/data_sdk.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js" crossorigin="anonymous"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    body {
+      box-sizing: border-box;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    .gradient-bg {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 50%, #0f172a 100%);
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(10px);
+    }
+    .input-field {
+      transition: all 0.2s ease;
+    }
+    .input-field:focus {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.15);
+    }
+    .product-card {
+      animation: slideIn 0.3s ease;
+    }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .history-item {
+      transition: all 0.2s ease;
+    }
+    .history-item:hover {
+      transform: translateX(4px);
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+ </head>
+ <body class="h-full gradient-bg text-slate-800 overflow-auto">
+  <div class="min-h-full p-4 md:p-6 lg:p-8">
+   <div class="max-w-6xl mx-auto"><!-- Header -->
+    <header class="text-center mb-8">
+     <div class="inline-flex items-center gap-3 mb-2">
+      <svg class="w-10 h-10 text-amber-400" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+      </svg>
+      <h1 id="app-title" class="text-3xl md:text-4xl font-bold text-white">Calculadora de Importación GT</h1>
+     </div>
+     <p id="company-name" class="text-slate-300 text-lg">Sistema de Costeo para Importaciones</p>
+    </header><!-- Main Calculator -->
+    <div class="glass-card rounded-2xl shadow-2xl p-6 md:p-8 mb-8"><!-- Calculation Name -->
+     <div class="mb-6"><label class="block text-sm font-semibold text-slate-700 mb-2">📋 Nombre del Cálculo</label> <input type="text" id="calc-name" placeholder="Ej: Importación Electrónicos Marzo 2024" class="input-field w-full px-4 py-3 rounded-xl border-2 border-slate-200 focus:border-blue-500 focus:outline-none text-lg">
+     </div><!-- Currency & Exchange Rates -->
+     <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6 p-4 bg-slate-50 rounded-xl">
+      <div><label class="block text-sm font-semibold text-slate-700 mb-2">💱 Moneda de Compra</label> <select id="currency" class="input-field w-full px-4 py-3 rounded-xl border-2 border-slate-200 focus:border-blue-500 focus:outline-none"> <option value="USD">������ USD - Dólar Estadounidense</option> <option value="EUR">🇪🇺 EUR - Euro</option> <option value="CNY">🇨����� CNY - Yuan Chino</option> <option value="JPY">🇯🇵 JPY - Yen Japonés</option> <option value="GBP">🇬🇧 GBP - Libra Esterlina</option> <option value="MXN">🇲🇽 MXN - Peso Mexicano</option> </select>
+      </div>
+      <div><label class="block text-sm font-semibold text-slate-700 mb-2">📊 Tasa a USD</label> <input type="number" id="rate-to-usd" step="0.0001" value="1" class="input-field w-full px-4 py-3 rounded-xl border-2 border-slate-200 focus:border-blue-500 focus:outline-none">
+      </div>
+      <div><label class="block text-sm font-semibold text-slate-700 mb-2">🇬🇹 Tasa USD a GTQ</label> <input type="number" id="rate-usd-gtq" step="0.01" value="7.85" class="input-field w-full px-4 py-3 rounded-xl border-2 border-slate-200 focus:border-blue-500 focus:outline-none">
+      </div>
+     </div><!-- Products Section -->
+     <div class="mb-6">
+      <div class="flex items-center justify-between mb-4">
+       <h2 class="text-xl font-bold text-slate-800">📦 Productos</h2><button id="add-product-btn" class="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-semibold transition-all">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+        </svg> Agregar Producto </button>
+      </div>
+      <div id="products-container" class="space-y-4"><!-- Products will be added here -->
+      </div>
+     </div><!-- Shipping & Freight Costs -->
+     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6 p-4 bg-amber-50 rounded-xl border-2 border-amber-200">
+      <div><label class="block text-sm font-semibold text-slate-700 mb-2">🚢 Costo de Envío Internacional (en moneda seleccionada)</label> <input type="number" id="shipping-cost" step="0.01" value="0" placeholder="0.00" class="input-field w-full px-4 py-3 rounded-xl border-2 border-slate-200 focus:border-blue-500 focus:outline-none">
+      </div>
+      <div><label class="block text-sm font-semibold text-slate-700 mb-2">🛡️ Seguro de Importación (en moneda seleccionada)</label> <input type="number" id="insurance-cost" step="0.01" value="0" placeholder="0.00" class="input-field w-full px-4 py-3 rounded-xl border-2 border-slate-200 focus:border-blue-500 focus:outline-none">
+      </div>
+      <div><label class="block text-sm font-semibold text-slate-700 mb-2">🚚 Flete Terrestre Guatemala (USD)</label> <input type="number" id="freight-cost" step="0.01" value="0" placeholder="0.00" class="input-field w-full px-4 py-3 rounded-xl border-2 border-slate-200 focus:border-blue-500 focus:outline-none">
+      </div>
+      <div><label class="block text-sm font-semibold text-slate-700 mb-2">📋 Trámites Aduanales / DUCAS (GTQ) - Opcional</label> <input type="number" id="customs-cost" step="0.01" value="0" placeholder="0.00" class="input-field w-full px-4 py-3 rounded-xl border-2 border-slate-200 focus:border-blue-500 focus:outline-none">
+      </div>
+      <div><label class="block text-sm font-semibold text-slate-700 mb-2">👔 Honorarios Tramitador (GTQ) - Opcional</label> <input type="number" id="broker-cost" step="0.01" value="0" placeholder="0.00" class="input-field w-full px-4 py-3 rounded-xl border-2 border-slate-200 focus:border-blue-500 focus:outline-none">
+      </div>
+      <div><label class="block text-sm font-semibold text-slate-700 mb-2">💰 Margen de Utilidad (%)</label> <input type="number" id="profit-margin" step="0.01" value="30" placeholder="30" class="input-field w-full px-4 py-3 rounded-xl border-2 border-slate-200 focus:border-blue-500 focus:outline-none">
+      </div>
+     </div><!-- Calculate Button -->
+     <div class="grid grid-cols-1 md:grid-cols-2 gap-4"><button id="calculate-btn" class="py-4 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white rounded-xl font-bold text-lg shadow-lg transition-all transform hover:scale-[1.02]"> �� Calcular Costos de Importación </button> <button id="clear-btn" class="py-4 bg-gradient-to-r from-slate-500 to-slate-600 hover:from-slate-600 hover:to-slate-700 text-white rounded-xl font-bold text-lg shadow-lg transition-all transform hover:scale-[1.02]"> 🔄 Limpiar y Nuevo Cálculo </button>
+     </div><!-- Results Section -->
+     <div id="results-section" class="hidden mt-8">
+      <h2 class="text-2xl font-bold text-slate-800 mb-6 text-center">📊 Resultados del Cálculo</h2><!-- Summary Cards -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+       <div class="bg-blue-50 rounded-xl p-4 text-center border-2 border-blue-200">
+        <p class="text-sm text-blue-600 font-semibold">Total FOB</p>
+        <p id="total-fob" class="text-2xl font-bold text-blue-800">$0.00</p>
+       </div>
+       <div class="bg-purple-50 rounded-xl p-4 text-center border-2 border-purple-200">
+        <p class="text-sm text-purple-600 font-semibold">Total CIF</p>
+        <p id="total-cif" class="text-2xl font-bold text-purple-800">$0.00</p>
+       </div>
+       <div class="bg-amber-50 rounded-xl p-4 text-center border-2 border-amber-200">
+        <p class="text-sm text-amber-600 font-semibold">Total DAI</p>
+        <p id="total-dai" class="text-2xl font-bold text-amber-800">$0.00</p>
+       </div>
+       <div class="bg-rose-50 rounded-xl p-4 text-center border-2 border-rose-200">
+        <p class="text-sm text-rose-600 font-semibold">Total IVA</p>
+        <p id="total-iva" class="text-2xl font-bold text-rose-800">$0.00</p>
+       </div>
+      </div><!-- Products Results Table -->
+      <div class="overflow-x-auto">
+       <table class="w-full text-sm">
+        <thead class="bg-slate-700 text-white">
+         <tr>
+          <th class="px-3 py-3 text-left rounded-tl-xl">Producto</th>
+          <th class="px-3 py-3 text-right">FOB USD</th>
+          <th class="px-3 py-3 text-right">Envío Prop.</th>
+          <th class="px-3 py-3 text-right">Seguro Prop.</th>
+          <th class="px-3 py-3 text-right">CIF USD</th>
+          <th class="px-3 py-3 text-right">DAI USD</th>
+          <th class="px-3 py-3 text-right">IVA Import. GTQ</th>
+          <th class="px-3 py-3 text-right">Flete GTQ</th>
+          <th class="px-3 py-3 text-right">Trámites GTQ</th>
+          <th class="px-3 py-3 text-right">Costo GTQ</th>
+          <th class="px-3 py-3 text-right">Costo Unit. GTQ</th>
+          <th class="px-3 py-3 text-right">Venta GTQ (sin IVA)</th>
+          <th class="px-3 py-3 text-right">Precio Cliente (con IVA)</th>
+          <th class="px-3 py-3 text-right rounded-tr-xl">Precio Unit. Cliente</th>
+         </tr>
+        </thead>
+        <tbody id="results-table-body" class="bg-white"><!-- Results will be inserted here -->
+        </tbody>
+       </table>
+      </div><!-- Totals in GTQ -->
+      <div class="mt-6 p-4 bg-emerald-50 rounded-xl border-2 border-emerald-200">
+       <h3 class="font-bold text-emerald-800 mb-3">💰 Totales en Quetzales (GTQ)</h3>
+       <div class="grid grid-cols-2 md:grid-cols-5 gap-4 text-center">
+        <div>
+         <p class="text-sm text-emerald-600">Costo Total</p>
+         <p id="total-cost-gtq" class="text-xl font-bold text-emerald-800">Q0.00</p>
+        </div>
+        <div>
+         <p class="text-sm text-emerald-600">Precio Venta (sin IVA)</p>
+         <p id="total-sale-gtq" class="text-xl font-bold text-emerald-800">Q0.00</p>
+        </div>
+        <div>
+         <p class="text-sm text-emerald-600">Precio Cliente (con IVA)</p>
+         <p id="total-final-gtq" class="text-xl font-bold text-green-700">Q0.00</p>
+        </div>
+        <div>
+         <p class="text-sm text-emerald-600">Utilidad Total</p>
+         <p id="total-profit-gtq" class="text-xl font-bold text-emerald-800">Q0.00</p>
+        </div>
+        <div>
+         <p class="text-sm text-emerald-600">Margen</p>
+         <p id="profit-margin-display" class="text-xl font-bold text-emerald-800">30%</p>
+        </div>
+       </div>
+      </div><!-- Action Buttons -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6"><button id="download-pdf-btn" class="py-4 bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-700 hover:to-rose-700 text-white rounded-xl font-bold text-lg shadow-lg transition-all transform hover:scale-[1.02]"> 📄 Descargar PDF </button> <button id="save-btn" class="py-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-xl font-bold text-lg shadow-lg transition-all transform hover:scale-[1.02]"> 💾 Guardar en Historial </button>
+      </div>
+     </div>
+    </div><!-- History Section -->
+    <div class="glass-card rounded-2xl shadow-2xl p-6 md:p-8">
+     <h2 class="text-2xl font-bold text-slate-800 mb-6 flex items-center gap-3">
+      <svg class="w-7 h-7 text-indigo-600" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+      </svg> Historial de Cálculos</h2>
+     <div id="history-container" class="space-y-3">
+      <p class="text-slate-500 text-center py-8">No hay cálculos guardados a��n</p>
+     </div>
+    </div><!-- Tariff Reference -->
+    <div class="glass-card rounded-2xl shadow-2xl p-6 md:p-8 mt-8">
+     <h2 class="text-xl font-bold text-slate-800 mb-4 flex items-center gap-3">📚 Referencia de Partidas Arancelarias Comunes (Guatemala)</h2>
+     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-sm">
+      <div class="p-3 bg-slate-50 rounded-lg"><span class="font-mono font-bold text-blue-600">8471.30.00</span>
+       <p class="text-slate-600">Computadoras portátiles - DAI 0%</p>
+      </div>
+      <div class="p-3 bg-slate-50 rounded-lg"><span class="font-mono font-bold text-blue-600">8517.12.00</span>
+       <p class="text-slate-600">Teléfonos celulares - DAI 0%</p>
+      </div>
+      <div class="p-3 bg-slate-50 rounded-lg"><span class="font-mono font-bold text-blue-600">6403.99.00</span>
+       <p class="text-slate-600">Calzado de cuero - DAI 15%</p>
+      </div>
+      <div class="p-3 bg-slate-50 rounded-lg"><span class="font-mono font-bold text-blue-600">6109.10.00</span>
+       <p class="text-slate-600">Camisetas algodón - DAI 15%</p>
+      </div>
+      <div class="p-3 bg-slate-50 rounded-lg"><span class="font-mono font-bold text-blue-600">8528.72.00</span>
+       <p class="text-slate-600">Televisores - DAI 0%</p>
+      </div>
+      <div class="p-3 bg-slate-50 rounded-lg"><span class="font-mono font-bold text-blue-600">9403.60.00</span>
+       <p class="text-slate-600">Muebles de madera - DAI 15%</p>
+      </div>
+      <div class="p-3 bg-slate-50 rounded-lg"><span class="font-mono font-bold text-blue-600">8415.10.00</span>
+       <p class="text-slate-600">Aires acondicionados - DAI 10%</p>
+      </div>
+      <div class="p-3 bg-slate-50 rounded-lg"><span class="font-mono font-bold text-blue-600">8450.11.00</span>
+       <p class="text-slate-600">Lavadoras - DAI 15%</p>
+      </div>
+      <div class="p-3 bg-slate-50 rounded-lg"><span class="font-mono font-bold text-blue-600">9503.00.00</span>
+       <p class="text-slate-600">Juguetes - DAI 0%</p>
+      </div>
+     </div>
+    </div>
+   </div>
+  </div>
+  <script>
+    // Default configuration
+    const defaultConfig = {
+      app_title: 'Calculadora de Importación GT',
+      company_name: 'Sistema de Costeo para Importaciones',
+      background_color: '#0f172a',
+      surface_color: '#ffffff',
+      text_color: '#1e293b',
+      primary_action_color: '#059669',
+      secondary_action_color: '#3b82f6'
+    };
+
+    let config = { ...defaultConfig };
+    let products = [];
+    let productIdCounter = 0;
+    let historyData = [];
+    let currentResults = null;
+    let recordCount = 0;
+
+    // Exchange rates (approximate)
+    const exchangeRates = {
+      USD: 1,
+      EUR: 0.92,
+      CNY: 7.24,
+      JPY: 149.50,
+      GBP: 0.79,
+      MXN: 17.15
+    };
+
+    // Common tariff codes for Guatemala
+    const tariffCodes = {
+      '8471.30.00': { name: 'Computadoras portátiles', dai: 0 },
+      '8471.41.00': { name: 'Computadoras de escritorio', dai: 0 },
+      '8517.12.00': { name: 'Teléfonos celulares', dai: 0 },
+      '8517.62.00': { name: 'Equipos de comunicación', dai: 0 },
+      '6403.99.00': { name: 'Calzado de cuero', dai: 15 },
+      '6404.11.00': { name: 'Calzado deportivo', dai: 15 },
+      '6109.10.00': { name: 'Camisetas de algodón', dai: 15 },
+      '6203.42.00': { name: 'Pantalones de algodón', dai: 15 },
+      '8528.72.00': { name: 'Televisores', dai: 0 },
+      '8519.81.00': { name: 'Reproductores de audio', dai: 5 },
+      '9403.60.00': { name: 'Muebles de madera', dai: 15 },
+      '9403.20.00': { name: 'Muebles de metal', dai: 15 },
+      '8415.10.00': { name: 'Aires acondicionados', dai: 10 },
+      '8418.10.00': { name: 'Refrigeradores', dai: 15 },
+      '8450.11.00': { name: 'Lavadoras', dai: 15 },
+      '8516.60.00': { name: 'Cocinas eléctricas', dai: 15 },
+      '9503.00.00': { name: 'Juguetes', dai: 0 },
+      '9504.50.00': { name: 'Videojuegos', dai: 0 },
+      '8473.30.00': { name: 'Partes de computadoras', dai: 0 },
+      '4202.12.00': { name: 'Maletas y bolsos', dai: 15 },
+      '7113.19.00': { name: 'Joyería de metales preciosos', dai: 10 },
+      '3304.99.00': { name: 'Cosméticos', dai: 10 },
+      '3305.10.00': { name: 'Champús', dai: 10 },
+      '8711.20.00': { name: 'Motocicletas 50-250cc', dai: 10 },
+      '8703.22.00': { name: 'Automóviles 1000-1500cc', dai: 5 },
+      'OTRO': { name: 'Otra partida (especificar)', dai: 0 }
+    };
+
+    // Initialize Element SDK
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange: async (newConfig) => {
+          config = { ...defaultConfig, ...newConfig };
+          applyConfig();
+        },
+        mapToCapabilities: (cfg) => ({
+          recolorables: [
+            {
+              get: () => cfg.background_color || defaultConfig.background_color,
+              set: (v) => { cfg.background_color = v; window.elementSdk.setConfig({ background_color: v }); }
+            },
+            {
+              get: () => cfg.surface_color || defaultConfig.surface_color,
+              set: (v) => { cfg.surface_color = v; window.elementSdk.setConfig({ surface_color: v }); }
+            },
+            {
+              get: () => cfg.text_color || defaultConfig.text_color,
+              set: (v) => { cfg.text_color = v; window.elementSdk.setConfig({ text_color: v }); }
+            },
+            {
+              get: () => cfg.primary_action_color || defaultConfig.primary_action_color,
+              set: (v) => { cfg.primary_action_color = v; window.elementSdk.setConfig({ primary_action_color: v }); }
+            },
+            {
+              get: () => cfg.secondary_action_color || defaultConfig.secondary_action_color,
+              set: (v) => { cfg.secondary_action_color = v; window.elementSdk.setConfig({ secondary_action_color: v }); }
+            }
+          ],
+          borderables: [],
+          fontEditable: undefined,
+          fontSizeable: undefined
+        }),
+        mapToEditPanelValues: (cfg) => new Map([
+          ['app_title', cfg.app_title || defaultConfig.app_title],
+          ['company_name', cfg.company_name || defaultConfig.company_name]
+        ])
+      });
+    }
+
+    function applyConfig() {
+      document.getElementById('app-title').textContent = config.app_title || defaultConfig.app_title;
+      document.getElementById('company-name').textContent = config.company_name || defaultConfig.company_name;
+    }
+
+    // Data SDK handler
+    const dataHandler = {
+      onDataChanged(data) {
+        historyData = data;
+        recordCount = data.length;
+        renderHistory();
+      }
+    };
+
+    // Initialize Data SDK
+    if (window.dataSdk) {
+      window.dataSdk.init(dataHandler);
+    }
+
+    // Update exchange rate when currency changes
+    document.getElementById('currency').addEventListener('change', (e) => {
+      const rate = exchangeRates[e.target.value] || 1;
+      document.getElementById('rate-to-usd').value = rate;
+    });
+
+    // Create product card HTML
+    function createProductCard(id) {
+      const tariffOptions = Object.entries(tariffCodes)
+        .map(([code, info]) => `<option value="${code}">${code} - ${info.name} (DAI ${info.dai}%)</option>`)
+        .join('');
+
+      return `
+        <div id="product-${id}" class="product-card p-4 bg-slate-50 rounded-xl border-2 border-slate-200">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="font-bold text-slate-700">Producto #${id + 1}</h3>
+            <button onclick="removeProduct(${id})" class="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-all">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+              </svg>
+            </button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Descripción</label>
+              <input type="text" data-field="description" class="product-input w-full px-3 py-2 rounded-lg border border-slate-300 focus:border-blue-500 focus:outline-none text-sm" placeholder="Nombre del producto">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Cantidad</label>
+              <input type="number" data-field="quantity" class="product-input w-full px-3 py-2 rounded-lg border border-slate-300 focus:border-blue-500 focus:outline-none text-sm" value="1" min="1">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Precio Unitario (moneda seleccionada)</label>
+              <input type="number" data-field="price" step="0.01" class="product-input w-full px-3 py-2 rounded-lg border border-slate-300 focus:border-blue-500 focus:outline-none text-sm" placeholder="0.00">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Partida Arancelaria</label>
+              <select data-field="tariff" class="product-input w-full px-3 py-2 rounded-lg border border-slate-300 focus:border-blue-500 focus:outline-none text-sm">
+                ${tariffOptions}
+              </select>
+            </div>
+          </div>
+          <div class="mt-3 grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div id="custom-tariff-${id}" class="hidden">
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Partida Personalizada</label>
+              <input type="text" data-field="customTariff" class="product-input w-full px-3 py-2 rounded-lg border border-slate-300 focus:border-blue-500 focus:outline-none text-sm" placeholder="XXXX.XX.XX">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">DAI % (editable)</label>
+              <input type="number" data-field="dai" step="0.01" class="product-input w-full px-3 py-2 rounded-lg border border-slate-300 focus:border-blue-500 focus:outline-none text-sm" value="0" min="0" max="100">
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // Add product
+    function addProduct() {
+      const id = productIdCounter++;
+      const container = document.getElementById('products-container');
+      container.insertAdjacentHTML('beforeend', createProductCard(id));
+
+      // Add event listeners
+      const card = document.getElementById(`product-${id}`);
+      const tariffSelect = card.querySelector('[data-field="tariff"]');
+      const daiInput = card.querySelector('[data-field="dai"]');
+      const customTariffDiv = document.getElementById(`custom-tariff-${id}`);
+
+      tariffSelect.addEventListener('change', (e) => {
+        const code = e.target.value;
+        if (code === 'OTRO') {
+          customTariffDiv.classList.remove('hidden');
+        } else {
+          customTariffDiv.classList.add('hidden');
+        }
+        daiInput.value = tariffCodes[code]?.dai || 0;
+      });
+
+      products.push({ id });
+    }
+
+    // Remove product
+    function removeProduct(id) {
+      const card = document.getElementById(`product-${id}`);
+      if (card) {
+        card.remove();
+        products = products.filter(p => p.id !== id);
+      }
+    }
+
+    // Get product data
+    function getProductData(id) {
+      const card = document.getElementById(`product-${id}`);
+      if (!card) return null;
+
+      return {
+        id,
+        description: card.querySelector('[data-field="description"]').value || `Producto ${id + 1}`,
+        quantity: parseFloat(card.querySelector('[data-field="quantity"]').value) || 1,
+        price: parseFloat(card.querySelector('[data-field="price"]').value) || 0,
+        tariff: card.querySelector('[data-field="tariff"]').value,
+        customTariff: card.querySelector('[data-field="customTariff"]')?.value || '',
+        dai: parseFloat(card.querySelector('[data-field="dai"]').value) || 0
+      };
+    }
+
+    // Calculate costs
+    function calculateCosts() {
+      const calcName = document.getElementById('calc-name').value || 'Cálculo sin nombre';
+      const rateToUsd = parseFloat(document.getElementById('rate-to-usd').value) || 1;
+      const rateUsdGtq = parseFloat(document.getElementById('rate-usd-gtq').value) || 7.85;
+      const shippingCost = parseFloat(document.getElementById('shipping-cost').value) || 0;
+      const insuranceCost = parseFloat(document.getElementById('insurance-cost').value) || 0;
+      const freightCost = parseFloat(document.getElementById('freight-cost').value) || 0;
+      const customsCost = parseFloat(document.getElementById('customs-cost').value) || 0;
+      const brokerCost = parseFloat(document.getElementById('broker-cost').value) || 0;
+      const profitMargin = parseFloat(document.getElementById('profit-margin').value) || 30;
+
+      // Convert shipping and insurance to USD
+      const shippingUsd = shippingCost * rateToUsd;
+      const insuranceUsd = insuranceCost * rateToUsd;
+      
+      // Total customs and broker fees in GTQ
+      const totalCustomsGtq = customsCost + brokerCost;
+
+      // Collect all product data
+      const productData = products.map(p => getProductData(p.id)).filter(p => p && p.price > 0);
+
+      if (productData.length === 0) {
+        showMessage('Por favor, agrega al menos un producto con precio válido.');
+        return;
+      }
+
+      // Calculate total FOB in USD
+      let totalFobUsd = 0;
+      productData.forEach(p => {
+        const fobUsd = (p.price * p.quantity) * rateToUsd;
+        p.fobUsd = fobUsd;
+        totalFobUsd += fobUsd;
+      });
+
+      // Calculate proportional shipping and insurance for each product
+      // CIF = Cost + Insurance + Freight (international)
+      const shippingProportion = totalFobUsd > 0 ? shippingUsd / totalFobUsd : 0;
+      const insuranceProportion = totalFobUsd > 0 ? insuranceUsd / totalFobUsd : 0;
+
+      let results = [];
+      let totalCifUsd = 0;
+      let totalDaiUsd = 0;
+      let totalIvaUsd = 0;
+      let totalCostUsd = 0;
+      let totalSaleUsd = 0;
+
+      // Freight proportion (same logic)
+      const freightProportion = totalFobUsd > 0 ? freightCost / totalFobUsd : 0;
+
+      productData.forEach(p => {
+        // Proportional shipping and insurance for this product
+        const proportionalShipping = shippingProportion * p.fobUsd;
+        const proportionalInsurance = insuranceProportion * p.fobUsd;
+        
+        // CIF = FOB + Proportional Shipping + Proportional Insurance
+        const cifUsd = p.fobUsd + proportionalShipping + proportionalInsurance;
+        
+        // DAI (Derechos Arancelarios de Importación)
+        const daiUsd = cifUsd * (p.dai / 100);
+        
+        // IVA (12% in Guatemala) on CIF + DAI
+        const ivaUsd = (cifUsd + daiUsd) * 0.12;
+        
+        // Cost before local freight (CIF + DAI + IVA)
+        const costBeforeFreightUsd = cifUsd + daiUsd + ivaUsd;
+        
+        results.push({
+          ...p,
+          proportionalShipping,
+          proportionalInsurance,
+          cifUsd,
+          daiUsd,
+          ivaUsd,
+          costBeforeFreightUsd
+        });
+
+        totalCifUsd += cifUsd;
+        totalDaiUsd += daiUsd;
+        totalIvaUsd += ivaUsd;
+        totalCostUsd += costBeforeFreightUsd;
+      });
+
+      // Now distribute local freight proportionally based on cost before freight
+      const totalCostBeforeFreight = totalCostUsd;
+      const freightProportionByCost = totalCostBeforeFreight > 0 ? freightCost / totalCostBeforeFreight : 0;
+
+      results.forEach(r => {
+        // Proportional freight based on cost (not FOB)
+        const proportionalFreight = freightProportionByCost * r.costBeforeFreightUsd;
+        r.proportionalFreight = proportionalFreight;
+        
+        // Proportional customs and broker fees in GTQ (based on cost)
+        const costBeforeFreightGtq = r.costBeforeFreightUsd * rateUsdGtq;
+        const totalCostBeforeFreightGtq = totalCostBeforeFreight * rateUsdGtq;
+        const customsProportion = totalCostBeforeFreightGtq > 0 ? totalCustomsGtq / totalCostBeforeFreightGtq : 0;
+        const proportionalCustomsGtq = customsProportion * costBeforeFreightGtq;
+        r.proportionalCustomsGtq = proportionalCustomsGtq;
+        
+        // Total cost per product in USD (including freight) then add customs in GTQ
+        const costUsdBeforeCustoms = r.costBeforeFreightUsd + proportionalFreight;
+        const costGtq = (costUsdBeforeCustoms * rateUsdGtq) + proportionalCustomsGtq;
+        const costUsd = costGtq / rateUsdGtq;
+        r.costUsd = costUsd;
+        r.costGtq = costGtq;
+        
+        // Sale price calculated so profit is the specified % of the sale price
+        // Formula: Sale Price = Cost ÷ (1 - margin/100)
+        // Example: Cost Q100, margin 30% → Sale = 100 ÷ (1-0.30) = 100 ÷ 0.70 = Q142.86
+        // Profit = 142.86 - 100 = Q42.86, which is 30% of Q142.86
+        const saleUsd = costUsd / (1 - profitMargin / 100);
+        r.saleUsd = saleUsd;
+        
+        // Final price to customer includes 12% IVA on the sale price
+        const finalPriceUsd = saleUsd * 1.12;
+        r.finalPriceUsd = finalPriceUsd;
+        
+        // Profit is the difference between sale price (no IVA) and cost
+        r.profitUsd = saleUsd - costUsd;
+        
+        // Unit prices
+        r.unitPriceUsd = costUsd / r.quantity;
+        r.unitSaleUsd = saleUsd / r.quantity;
+        r.unitFinalPriceUsd = finalPriceUsd / r.quantity;
+
+        r.tariffCode = r.tariff === 'OTRO' ? r.customTariff : r.tariff;
+      });
+
+      // Recalculate totals with freight included
+      totalCostUsd = 0;
+      totalSaleUsd = 0;
+      let totalFinalPriceUsd = 0;
+      results.forEach(r => {
+        totalCostUsd += r.costUsd;
+        totalSaleUsd += r.saleUsd;
+        totalFinalPriceUsd += r.finalPriceUsd;
+      });
+
+      // Update summary
+      document.getElementById('total-fob').textContent = `$${totalFobUsd.toFixed(2)}`;
+      document.getElementById('total-cif').textContent = `$${totalCifUsd.toFixed(2)}`;
+      document.getElementById('total-dai').textContent = `$${totalDaiUsd.toFixed(2)}`;
+      document.getElementById('total-iva').textContent = `$${totalIvaUsd.toFixed(2)}`;
+
+      // Update GTQ totals
+      document.getElementById('total-cost-gtq').textContent = `Q${(totalCostUsd * rateUsdGtq).toFixed(2)}`;
+      document.getElementById('total-sale-gtq').textContent = `Q${(totalSaleUsd * rateUsdGtq).toFixed(2)}`;
+      document.getElementById('total-final-gtq').textContent = `Q${(totalFinalPriceUsd * rateUsdGtq).toFixed(2)}`;
+      document.getElementById('total-profit-gtq').textContent = `Q${((totalSaleUsd - totalCostUsd) * rateUsdGtq).toFixed(2)}`;
+      document.getElementById('profit-margin-display').textContent = `${profitMargin.toFixed(0)}%`;
+      // Update table
+      const tbody = document.getElementById('results-table-body');
+      tbody.innerHTML = results.map((r, i) => `
+        <tr class="${i % 2 === 0 ? 'bg-white' : 'bg-slate-50'}">
+          <td class="px-3 py-3">
+            <div class="font-semibold">${r.description}</div>
+            <div class="text-xs text-slate-500">${r.tariffCode} × ${r.quantity}</div>
+          </td>
+          <td class="px-3 py-3 text-right font-mono">$${r.fobUsd.toFixed(2)}</td>
+          <td class="px-3 py-3 text-right font-mono text-blue-600">$${r.proportionalShipping.toFixed(2)}</td>
+          <td class="px-3 py-3 text-right font-mono text-indigo-600">$${r.proportionalInsurance.toFixed(2)}</td>
+          <td class="px-3 py-3 text-right font-mono font-semibold">$${r.cifUsd.toFixed(2)}</td>
+          <td class="px-3 py-3 text-right font-mono text-amber-600">$${r.daiUsd.toFixed(2)}</td>
+          <td class="px-3 py-3 text-right font-mono text-rose-600">Q${(r.ivaUsd * rateUsdGtq).toFixed(2)}</td>
+          <td class="px-3 py-3 text-right font-mono text-purple-600">Q${(r.proportionalFreight * rateUsdGtq).toFixed(2)}</td>
+          <td class="px-3 py-3 text-right font-mono text-cyan-600">Q${r.proportionalCustomsGtq.toFixed(2)}</td>
+          <td class="px-3 py-3 text-right font-mono font-bold">Q${r.costGtq.toFixed(2)}</td>
+          <td class="px-3 py-3 text-right font-mono font-bold text-teal-600">Q${(r.unitPriceUsd * rateUsdGtq).toFixed(2)}</td>
+          <td class="px-3 py-3 text-right font-mono font-bold text-emerald-600">Q${(r.saleUsd * rateUsdGtq).toFixed(2)}</td>
+          <td class="px-3 py-3 text-right font-mono font-bold text-green-700">Q${(r.finalPriceUsd * rateUsdGtq).toFixed(2)}</td>
+          <td class="px-3 py-3 text-right font-mono font-bold text-green-600">Q${(r.unitFinalPriceUsd * rateUsdGtq).toFixed(2)}</td>
+        </tr>
+      `).join('');
+
+      // Add totals row
+      tbody.insertAdjacentHTML('beforeend', `
+        <tr class="bg-slate-700 text-white font-bold">
+          <td class="px-3 py-3 rounded-bl-xl">TOTALES</td>
+          <td class="px-3 py-3 text-right font-mono">$${totalFobUsd.toFixed(2)}</td>
+          <td class="px-3 py-3 text-right font-mono">$${shippingUsd.toFixed(2)}</td>
+          <td class="px-3 py-3 text-right font-mono">$${insuranceUsd.toFixed(2)}</td>
+          <td class="px-3 py-3 text-right font-mono">$${totalCifUsd.toFixed(2)}</td>
+          <td class="px-3 py-3 text-right font-mono">$${totalDaiUsd.toFixed(2)}</td>
+          <td class="px-3 py-3 text-right font-mono">Q${(totalIvaUsd * rateUsdGtq).toFixed(2)}</td>
+          <td class="px-3 py-3 text-right font-mono">Q${(freightCost * rateUsdGtq).toFixed(2)}</td>
+          <td class="px-3 py-3 text-right font-mono">Q${totalCustomsGtq.toFixed(2)}</td>
+          <td class="px-3 py-3 text-right font-mono">Q${(totalCostUsd * rateUsdGtq).toFixed(2)}</td>
+          <td class="px-3 py-3 text-right font-mono">-</td>
+          <td class="px-3 py-3 text-right font-mono">Q${(totalSaleUsd * rateUsdGtq).toFixed(2)}</td>
+          <td class="px-3 py-3 text-right font-mono">Q${(totalFinalPriceUsd * rateUsdGtq).toFixed(2)}</td>
+          <td class="px-3 py-3 text-right font-mono rounded-br-xl">-</td>
+        </tr>
+      `);
+
+      // Store current results for saving
+      currentResults = {
+        nombre_calculo: calcName,
+        productos_json: JSON.stringify(results),
+        costo_envio_usd: shippingUsd,
+        seguro_usd: insuranceUsd,
+        flete_terrestre_usd: freightCost,
+        tramites_gtq: totalCustomsGtq,
+        margen_utilidad: profitMargin,
+        tasa_usd_gtq: rateUsdGtq,
+        total_fob_usd: totalFobUsd,
+        total_cif_usd: totalCifUsd,
+        total_dai_usd: totalDaiUsd,
+        total_iva_usd: totalIvaUsd,
+        total_costo_usd: totalCostUsd,
+        total_venta_usd: totalSaleUsd
+      };
+
+      // Show results
+      document.getElementById('results-section').classList.remove('hidden');
+    }
+
+    // Show inline message
+    function showMessage(msg) {
+      const existing = document.querySelector('.inline-message');
+      if (existing) existing.remove();
+
+      const messageDiv = document.createElement('div');
+      messageDiv.className = 'inline-message fixed top-4 right-4 bg-amber-500 text-white px-6 py-3 rounded-xl shadow-lg z-50';
+      messageDiv.textContent = msg;
+      document.body.appendChild(messageDiv);
+
+      setTimeout(() => messageDiv.remove(), 3000);
+    }
+
+    // Save to history
+    async function saveToHistory() {
+      if (!currentResults) return;
+      if (!window.dataSdk) {
+        showMessage('Sistema de guardado no disponible');
+        return;
+      }
+
+      if (recordCount >= 999) {
+        showMessage('L��mite de 999 registros alcanzado. Elimina algunos para continuar.');
+        return;
+      }
+
+      const saveBtn = document.getElementById('save-btn');
+      saveBtn.disabled = true;
+      saveBtn.textContent = '��� Guardando...';
+
+      const record = {
+        id: Date.now().toString(),
+        ...currentResults,
+        fecha: new Date().toISOString()
+      };
+
+      const result = await window.dataSdk.create(record);
+
+      if (result.isOk) {
+        showMessage('✅ Cálculo guardado exitosamente');
+        currentResults = null;
+        document.getElementById('results-section').classList.add('hidden');
+        document.getElementById('calc-name').value = '';
+      } else {
+        showMessage('❌ Error al guardar');
+      }
+
+      saveBtn.disabled = false;
+      saveBtn.textContent = '💾 Guardar en Historial';
+    }
+
+    // Render history
+    function renderHistory() {
+      const container = document.getElementById('history-container');
+
+      if (historyData.length === 0) {
+        container.innerHTML = '<p class="text-slate-500 text-center py-8">No hay cálculos guardados aún</p>';
+        return;
+      }
+
+      const sortedData = [...historyData].sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
+
+      container.innerHTML = sortedData.map(item => {
+        const date = new Date(item.fecha);
+        const formattedDate = date.toLocaleDateString('es-GT', { 
+          year: 'numeric', 
+          month: 'short', 
+          day: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit'
+        });
+
+        const tasaGtq = parseFloat(item.tasa_usd_gtq) || 7.85;
+        const costoGtq = parseFloat(item.total_costo_usd) * tasaGtq;
+        const ventaGtq = parseFloat(item.total_venta_usd) * tasaGtq;
+        const utilidadGtq = ventaGtq - costoGtq;
+
+        // Parse products
+        let productos = [];
+        try {
+          productos = JSON.parse(item.productos_json || '[]');
+        } catch (e) {
+          productos = [];
+        }
+
+        const productosHtml = productos.length > 0 ? `
+          <div class="mt-4 overflow-x-auto">
+            <table class="w-full text-xs border border-slate-300 rounded-lg">
+              <thead class="bg-slate-600 text-white">
+                <tr>
+                  <th class="px-2 py-2 text-left">Producto</th>
+                  <th class="px-2 py-2 text-right">Cant.</th>
+                  <th class="px-2 py-2 text-right">FOB</th>
+                  <th class="px-2 py-2 text-right">CIF</th>
+                  <th class="px-2 py-2 text-right">DAI</th>
+                  <th class="px-2 py-2 text-right">IVA</th>
+                  <th class="px-2 py-2 text-right">Flete</th>
+                  <th class="px-2 py-2 text-right">Trámites</th>
+                  <th class="px-2 py-2 text-right">Costo</th>
+                  <th class="px-2 py-2 text-right">Costo Unit.</th>
+                  <th class="px-2 py-2 text-right">Venta (sin IVA)</th>
+                  <th class="px-2 py-2 text-right">Cliente (con IVA)</th>
+                </tr>
+              </thead>
+              <tbody class="bg-white">
+                ${productos.map((p, i) => `
+                  <tr class="${i % 2 === 0 ? 'bg-white' : 'bg-slate-50'}">
+                    <td class="px-2 py-2 border-t border-slate-200">
+                      <div class="font-semibold">${p.description || 'Producto'}</div>
+                      <div class="text-xs text-slate-500">${p.tariffCode || ''}</div>
+                    </td>
+                    <td class="px-2 py-2 text-right border-t border-slate-200">${p.quantity || 1}</td>
+                    <td class="px-2 py-2 text-right border-t border-slate-200 font-mono">$${(p.fobUsd || 0).toFixed(2)}</td>
+                    <td class="px-2 py-2 text-right border-t border-slate-200 font-mono">$${(p.cifUsd || 0).toFixed(2)}</td>
+                    <td class="px-2 py-2 text-right border-t border-slate-200 font-mono">$${(p.daiUsd || 0).toFixed(2)}</td>
+                    <td class="px-2 py-2 text-right border-t border-slate-200 font-mono text-rose-600">Q${((p.ivaUsd || 0) * tasaGtq).toFixed(2)}</td>
+                    <td class="px-2 py-2 text-right border-t border-slate-200 font-mono text-purple-600">Q${((p.proportionalFreight || 0) * tasaGtq).toFixed(2)}</td>
+                    <td class="px-2 py-2 text-right border-t border-slate-200 font-mono text-cyan-600">Q${(p.proportionalCustomsGtq || 0).toFixed(2)}</td>
+                    <td class="px-2 py-2 text-right border-t border-slate-200 font-mono font-bold">Q${((p.costGtq || p.costUsd * tasaGtq) || 0).toFixed(2)}</td>
+                    <td class="px-2 py-2 text-right border-t border-slate-200 font-mono font-bold text-teal-600">Q${((p.unitPriceUsd || 0) * tasaGtq).toFixed(2)}</td>
+                    <td class="px-2 py-2 text-right border-t border-slate-200 font-mono font-bold text-emerald-600">Q${((p.saleUsd || 0) * tasaGtq).toFixed(2)}</td>
+                    <td class="px-2 py-2 text-right border-t border-slate-200 font-mono font-bold text-green-700">Q${((p.finalPriceUsd || p.saleUsd * 1.12 || 0) * tasaGtq).toFixed(2)}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        ` : '';
+
+        return `
+          <div class="history-item bg-slate-50 rounded-xl border-2 border-slate-200 hover:border-blue-300" data-id="${item.__backendId}">
+            <div class="p-4 flex items-start justify-between">
+              <div class="flex-1">
+                <h3 class="font-bold text-slate-800 text-lg">${item.nombre_calculo}</h3>
+                <p class="text-sm text-slate-500">${formattedDate}</p>
+                <div class="mt-3 grid grid-cols-2 md:grid-cols-5 gap-3 text-sm">
+                  <div class="bg-blue-50 p-2 rounded-lg">
+                    <span class="text-blue-600 text-xs font-semibold block">FOB</span>
+                    <span class="font-bold text-blue-800">$${parseFloat(item.total_fob_usd).toFixed(2)}</span>
+                  </div>
+                  <div class="bg-purple-50 p-2 rounded-lg">
+                    <span class="text-purple-600 text-xs font-semibold block">CIF</span>
+                    <span class="font-bold text-purple-800">$${parseFloat(item.total_cif_usd).toFixed(2)}</span>
+                  </div>
+                  <div class="bg-amber-50 p-2 rounded-lg">
+                    <span class="text-amber-600 text-xs font-semibold block">DAI</span>
+                    <span class="font-bold text-amber-800">$${parseFloat(item.total_dai_usd).toFixed(2)}</span>
+                  </div>
+                  <div class="bg-rose-50 p-2 rounded-lg">
+                    <span class="text-rose-600 text-xs font-semibold block">IVA</span>
+                    <span class="font-bold text-rose-800">$${parseFloat(item.total_iva_usd).toFixed(2)}</span>
+                  </div>
+                  <div class="bg-slate-100 p-2 rounded-lg">
+                    <span class="text-slate-600 text-xs font-semibold block">Flete GT</span>
+                    <span class="font-bold text-slate-800">$${parseFloat(item.flete_terrestre_usd).toFixed(2)}</span>
+                  </div>
+                </div>
+                <div class="mt-3 grid grid-cols-3 gap-3">
+                  <div class="bg-orange-50 p-2 rounded-lg">
+                    <span class="text-orange-600 text-xs font-semibold block">Costo Total</span>
+                    <span class="font-bold text-orange-800">Q${costoGtq.toFixed(2)}</span>
+                  </div>
+                  <div class="bg-emerald-50 p-2 rounded-lg">
+                    <span class="text-emerald-600 text-xs font-semibold block">Precio Venta</span>
+                    <span class="font-bold text-emerald-800">Q${ventaGtq.toFixed(2)}</span>
+                  </div>
+                  <div class="bg-teal-50 p-2 rounded-lg">
+                    <span class="text-teal-600 text-xs font-semibold block">Utilidad (${item.margen_utilidad}%)</span>
+                    <span class="font-bold text-teal-800">Q${utilidadGtq.toFixed(2)}</span>
+                  </div>
+                </div>
+                ${productosHtml}
+              </div>
+              <button onclick="deleteRecord('${item.__backendId}')" class="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-all ml-4 flex-shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Delete record
+    async function deleteRecord(backendId) {
+      const record = historyData.find(r => r.__backendId === backendId);
+      if (!record || !window.dataSdk) return;
+
+      const item = document.querySelector(`[data-id="${backendId}"]`);
+      if (item) {
+        item.style.opacity = '0.5';
+      }
+
+      const result = await window.dataSdk.delete(record);
+
+      if (result.isOk) {
+        showMessage('����������� Registro eliminado');
+      } else {
+        showMessage('❌ Error al eliminar');
+        if (item) item.style.opacity = '1';
+      }
+    }
+
+    // Clear form and start new calculation
+    function clearAndRestart() {
+      // Clear calculation name
+      document.getElementById('calc-name').value = '';
+      
+      // Reset currency to USD
+      document.getElementById('currency').value = 'USD';
+      document.getElementById('rate-to-usd').value = '1';
+      document.getElementById('rate-usd-gtq').value = '7.85';
+      
+      // Clear shipping, insurance and freight costs
+      document.getElementById('shipping-cost').value = '0';
+      document.getElementById('insurance-cost').value = '0';
+      document.getElementById('freight-cost').value = '0';
+      document.getElementById('customs-cost').value = '0';
+      document.getElementById('broker-cost').value = '0';
+      
+      // Reset profit margin to 30%
+      document.getElementById('profit-margin').value = '30';
+      
+      // Remove all products
+      products = [];
+      productIdCounter = 0;
+      document.getElementById('products-container').innerHTML = '';
+      
+      // Hide results
+      document.getElementById('results-section').classList.add('hidden');
+      currentResults = null;
+      
+      // Add one fresh product
+      addProduct();
+      
+      // Scroll to top
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      
+      showMessage('✨ Formulario limpio - Listo para nuevo cálculo');
+    }
+
+    // Download PDF function
+    function downloadPDF() {
+      if (!currentResults) {
+        showMessage('Por favor, calcula primero antes de descargar el PDF');
+        return;
+      }
+
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+
+      // Parse products
+      let productos = [];
+      try {
+        productos = JSON.parse(currentResults.productos_json || '[]');
+      } catch (e) {
+        productos = [];
+      }
+
+      const tasaGtq = currentResults.tasa_usd_gtq;
+      const calcName = currentResults.nombre_calculo;
+      const fecha = new Date().toLocaleDateString('es-GT', { 
+        year: 'numeric', 
+        month: 'long', 
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+
+      // Header
+      doc.setFontSize(18);
+      doc.setFont(undefined, 'bold');
+      doc.text('CÁLCULO DE IMPORTACIÓN', 105, 15, { align: 'center' });
+      
+      doc.setFontSize(12);
+      doc.setFont(undefined, 'normal');
+      doc.text(calcName, 105, 23, { align: 'center' });
+      doc.setFontSize(9);
+      doc.text(`Fecha: ${fecha}`, 105, 29, { align: 'center' });
+
+      // Summary boxes
+      let yPos = 40;
+      doc.setFontSize(10);
+      doc.setFont(undefined, 'bold');
+      doc.text('RESUMEN DE COSTOS', 14, yPos);
+      
+      yPos += 7;
+      doc.setFontSize(8);
+      doc.setFont(undefined, 'normal');
+      
+      const summaryData = [
+        ['Total FOB USD:', `$${currentResults.total_fob_usd.toFixed(2)}`],
+        ['Total CIF USD:', `$${currentResults.total_cif_usd.toFixed(2)}`],
+        ['Total DAI USD:', `$${currentResults.total_dai_usd.toFixed(2)}`],
+        ['Total IVA USD:', `$${currentResults.total_iva_usd.toFixed(2)}`],
+        ['Flete Terrestre USD:', `$${currentResults.flete_terrestre_usd.toFixed(2)}`],
+        ['Trámites GTQ:', `Q${currentResults.tramites_gtq.toFixed(2)}`]
+      ];
+
+      summaryData.forEach(([label, value]) => {
+        doc.text(label, 14, yPos);
+        doc.text(value, 80, yPos, { align: 'right' });
+        yPos += 5;
+      });
+
+      // Totals in GTQ
+      yPos += 5;
+      doc.setFontSize(10);
+      doc.setFont(undefined, 'bold');
+      doc.text('TOTALES EN QUETZALES (GTQ)', 14, yPos);
+      
+      yPos += 7;
+      doc.setFontSize(8);
+      doc.setFont(undefined, 'normal');
+
+      const costoTotalGtq = currentResults.total_costo_usd * tasaGtq;
+      const ventaTotalGtq = currentResults.total_venta_usd * tasaGtq;
+      const finalTotalGtq = ventaTotalGtq * 1.12;
+      const utilidadGtq = ventaTotalGtq - costoTotalGtq;
+
+      const totalsData = [
+        ['Costo Total:', `Q${costoTotalGtq.toFixed(2)}`],
+        ['Precio Venta (sin IVA):', `Q${ventaTotalGtq.toFixed(2)}`],
+        ['Precio Cliente (con IVA 12%):', `Q${finalTotalGtq.toFixed(2)}`],
+        ['Utilidad Total:', `Q${utilidadGtq.toFixed(2)}`],
+        ['Margen de Utilidad:', `${currentResults.margen_utilidad.toFixed(0)}%`]
+      ];
+
+      totalsData.forEach(([label, value]) => {
+        doc.text(label, 14, yPos);
+        doc.text(value, 80, yPos, { align: 'right' });
+        yPos += 5;
+      });
+
+      // Products table
+      yPos += 10;
+      
+      const tableData = productos.map(p => [
+        p.description || 'Producto',
+        p.quantity || 1,
+        `$${(p.fobUsd || 0).toFixed(2)}`,
+        `$${(p.cifUsd || 0).toFixed(2)}`,
+        `$${(p.daiUsd || 0).toFixed(2)}`,
+        `Q${((p.ivaUsd || 0) * tasaGtq).toFixed(2)}`,
+        `Q${((p.costGtq || p.costUsd * tasaGtq) || 0).toFixed(2)}`,
+        `Q${((p.saleUsd || 0) * tasaGtq).toFixed(2)}`,
+        `Q${((p.finalPriceUsd || p.saleUsd * 1.12 || 0) * tasaGtq).toFixed(2)}`
+      ]);
+
+      doc.autoTable({
+        startY: yPos,
+        head: [['Producto', 'Cant.', 'FOB', 'CIF', 'DAI', 'IVA', 'Costo', 'Venta', 'Cliente']],
+        body: tableData,
+        theme: 'grid',
+        styles: { fontSize: 7, cellPadding: 2 },
+        headStyles: { fillColor: [51, 65, 85], textColor: 255, fontStyle: 'bold' },
+        columnStyles: {
+          0: { cellWidth: 40 },
+          1: { cellWidth: 15, halign: 'center' },
+          2: { cellWidth: 20, halign: 'right' },
+          3: { cellWidth: 20, halign: 'right' },
+          4: { cellWidth: 20, halign: 'right' },
+          5: { cellWidth: 20, halign: 'right' },
+          6: { cellWidth: 20, halign: 'right' },
+          7: { cellWidth: 20, halign: 'right' },
+          8: { cellWidth: 20, halign: 'right' }
+        }
+      });
+
+      // Footer
+      const pageCount = doc.internal.getNumberOfPages();
+      for (let i = 1; i <= pageCount; i++) {
+        doc.setPage(i);
+        doc.setFontSize(8);
+        doc.setFont(undefined, 'normal');
+        doc.text(
+          `Página ${i} de ${pageCount}`,
+          doc.internal.pageSize.getWidth() / 2,
+          doc.internal.pageSize.getHeight() - 10,
+          { align: 'center' }
+        );
+      }
+
+      // Save PDF
+      const fileName = `${calcName.replace(/[^a-z0-9]/gi, '_')}_${Date.now()}.pdf`;
+      doc.save(fileName);
+      showMessage('✅ PDF descargado exitosamente');
+    }
+
+    // Event listeners
+    document.getElementById('add-product-btn').addEventListener('click', addProduct);
+    document.getElementById('calculate-btn').addEventListener('click', calculateCosts);
+    document.getElementById('save-btn').addEventListener('click', saveToHistory);
+    document.getElementById('download-pdf-btn').addEventListener('click', downloadPDF);
+    document.getElementById('clear-btn').addEventListener('click', clearAndRestart);
+
+    // Initialize with one product
+    addProduct();
+    applyConfig();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9c5c132cb7cab0bf',t:'MTc2OTcyNDc4Ni4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
